@@ -33,7 +33,7 @@ export const GUIDES = {
   undo: { what: /\b(undo|go back|bring (it )?back|mistake)\b/, s: [{ t: 'Tap the arrow at the top', at: q('#b-undo') }], end: 'One step back. Tap it again for one more.' },
   kit: { what: /\b(drum|drums|kits?|pads)\b/, s: [pads, { t: 'Tap a kit, then hit the pads', at: q('#alts') }], end: 'If you like it, record with it.' },
   instrument: { what: /\b(instruments?|guitar|piano|bass|trumpet|violin|cello|sax\w*|synth|strings|horns?|keys sound)\b/, s: [{ t: 'Tap the instrument in the room', at: q('#lamps') }, { t: 'Pick one of its sounds', at: q('#alts') }, { t: 'Play it', board, done: ['down', () => true, 1] }], end: 'The keys play this one now.' },
-  voice: { what: /\b(talk|talking|voice|speak|read it to me)\b/, s: [{ t: 'Tap the speaker', at: q('#b-voice') }], end: 'One tap switches the voice on, the next one off.' },
+  voice: { what: /\b(talk|talking|voice|speak|read it to me)\b/, need: () => 'I only write for now. Tap What I said to read it all again.', s: [{ t: 'Tap the speaker', at: q('#b-voice') }], end: 'One tap switches the voice on, the next one off.' },
   lesson: { what: /\b(learn|lessons?|teach|practice)\b/, s: [{ t: 'Tap Learn', at: q('#b-learn') }, { t: 'Pick a session', at: q('#sheet-b .row') }], end: '' },
   octave: { what: /\boctaves?\b|\b(higher|lower|deeper) (notes?|keys?)\b/, s: [{ t: 'Press the octave button on your keyboard, down is deeper, up is higher', board: () => ['octave_down', 'octave_up'], next: true }], end: 'Both buttons together bring it back to the middle.' },
 };

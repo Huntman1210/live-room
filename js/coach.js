@@ -17,7 +17,8 @@ export function say(text, o = {}) {                        // shows it, and spea
   C.text = text; if (text && C.said.at(-1) !== text) { C.said.push(text); if (C.said.length > 60) C.said.shift(); } emit('say', { text, ...o }); if (!C.voice || o.quiet || !text) return S.lesson && text && !o.quiet ? new Promise(r => setTimeout(r, Math.min(4000, 400 + text.length * 35))) : Promise.resolve();   // quiet lesson: time to read
   return aloud(text);
 }
-export function aloud(text) {                              // only when the voice is on, or when he taps a sentence to hear it
+export const TALK = false;                               // his wish: nobody talks for now, everything is written. true brings the voice and its buttons back
+export function aloud(text) { if (!TALK) return Promise.resolve();                              // only when the voice is on, or when he taps a sentence to hear it
   const me = ++talk; V.stop(); if (V.has(text)) return V.speak(text, C.who, () => A.live?.say(true)).then(() => { if (me === talk) { A.live?.say(false); emit('spoken'); } }, () => { if (me === talk) return device(text, me); });
   return device(text, me);
 }

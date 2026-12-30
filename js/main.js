@@ -165,7 +165,7 @@ $('r-keys').onclick = () => {                               // why a real keyboa
     el('div', { className: 'acts' }, copy, touch ? el('a', { className: 'act two', href: 'midiweb://open-url?url=' + encodeURIComponent(link) + '&fullscreen=1', style: 'display:inline-flex;align-items:center;text-decoration:none' }, 'I have the app, open it') : null)); };
 $('r-hear').onclick = () => K.C.voice ? $('b-voice').onclick() : K.aloud(K.C.text);
 $('r-all').onclick = () => { const who = el('div', { className: 'seg' }), draw = () => who.replaceChildren('Voice', ...WHO.map(([id, n]) => el('button', { style: 'padding:0 18px', className: K.C.who === id ? 'now' : '', on: () => { K.C.who = id; put('misc', 'who', id); draw(); K.aloud(`Hi, I am ${n}. Let us make some music.`); } }, n))); draw();
-  open('What I said', who, el('div', { className: 'said' }, ...[...K.C.said].reverse().map(t => el('button', { 'aria-label': 'Hear: ' + t, on: () => K.aloud(t) }, el('span', {}, t), el('i', { html: icon('voice') }))))); };
+  open('What I said', K.TALK ? who : '', el('div', { className: 'said' }, ...[...K.C.said].reverse().map(t => K.TALK ? el('button', { 'aria-label': 'Hear: ' + t, on: () => K.aloud(t) }, el('span', {}, t), el('i', { html: icon('voice') })) : el('p', {}, t)))); };
 const voiceMark = () => { const b = $('b-voice'); $('r-hear').textContent = K.C.voice ? 'Turn voice off' : 'Hear it'; b.classList.toggle('off', !K.C.voice); b.innerHTML = icon(K.C.voice ? 'voice' : 'mute'); };
 let mic = null, micAt = 0; const micB = $('b-mic');
 micB.onpointerdown = async e => { e.preventDefault(); if (mic) return; if (!K.C.server) { $('q').focus(); return K.say('Type your question here. Talking to me works with your own link.'); } K.hush(); micAt = performance.now(); try { mic = await Own.micStart(); micB.classList.add('on'); const l = () => { if (!mic) return; micB.style.setProperty('--lv', clamp(mic.level() * 2, 0, 1)); if (performance.now() - micAt > 14500) return micEnd(); requestAnimationFrame(l); }; l(); if (V.micUp) { V.micUp = false; if (performance.now() - micAt > 500) micEnd(); } } catch { mic = null; K.say('I am not allowed to use the microphone. You can type instead.'); } };
@@ -247,7 +247,7 @@ export async function learnPads() { K.say('Hit the pads one after another, from 
 // ---------- opening ----------
 const wait = ms => new Promise(r => setTimeout(r, ms)); let loaded = null;
 async function boot() {
-  spots(); K.C.voice = (await get('misc', 'talks')) === true; K.C.who = (await get('misc', 'who')) || 'michael'; voiceMark(); room.amb = 1;
+  spots(); document.body.classList.toggle('silent', !K.TALK); K.C.voice = K.TALK && (await get('misc', 'talks')) === true; K.C.who = (await get('misc', 'who')) || 'michael'; voiceMark(); room.amb = 1;
   loaded = Promise.allSettled([room.load().then(() => spots()), board.load(), A.loadList()]); loaded.then(async r => { if (r[2].status === 'rejected') console.warn('no sounds yet', r[2].reason?.message); await G.open(await get('misc', 'last')); side(); });
   new ResizeObserver(() => { spots(); fitText(); fadeAlts(); }).observe($('stage')); new ResizeObserver(fadeAlts).observe($('alts')); requestAnimationFrame(glow); K.setup();
 }

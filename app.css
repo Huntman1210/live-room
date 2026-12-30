@@ -177,3 +177,5 @@ body.typing #ask #q{font-size:17px}
 }
 /* phone: the written list and the guide's own buttons come before everything else */
 @media (max-width:760px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){#app:has(#list:not([hidden])) #reads{display:none}#app:has(#list.did:not([hidden])) #chips{display:none}#app:has(#list.steps-l:not([hidden])) #chips{display:flex;flex-wrap:nowrap;margin-top:6px}#list .h{display:none}#list.did li:nth-child(2){border-top:0;padding-top:0}#app:has(#list:not([hidden])) #text{font-size:16px;line-height:1.22}#list{margin-top:4px;font-size:15px}#list.did span{font-size:14px}#list.did li{padding:3px 0}}
+/* nobody talks for now */
+.silent #b-voice,.silent #r-hear{display:none}.said p{padding:11px 0;border-top:1px solid var(--line);font-size:17px;line-height:1.35}
