@@ -77,7 +77,7 @@ export const L = { now: null, i: 0, done: new Set() };
 let turn = 0; get('misc', 'done').then(d => { (d || []).forEach(x => L.done.add(x)); emit('lessons'); });
 const val = x => typeof x === 'function' ? x() : x;
 export function quit(quiet) { turn++; C.trying?.stop(); L.now = null; S.lesson = null; emit('step', null); emit('point', null); if (!quiet) hush(); }
-export async function start(id, at = 0) { const l = LESSONS.find(x => x.id === id); if (!l) return; quit(true); L.now = l; L.i = at; S.lesson = id; await A.start(); await step(); }
+export async function start(id, at = 0) { const l = LESSONS.find(x => x.id === id); if (!l) return; quit(true); emit('leave'); L.now = l; L.i = at; S.lesson = id; await A.start(); await step(); }
 export async function go(d = 1) { if (!L.now) return; const i = L.i + d; if (i < 0) return; if (i >= L.now.steps.length) return finish(); L.i = i; await step(); }
 function finish() { const l = L.now; if (!l) return; L.done.add(l.id); put('misc', 'done', [...L.done]); emit('lessons'); quit(true); }
 async function step() {

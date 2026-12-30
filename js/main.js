@@ -1,6 +1,7 @@
 // Puts the studio together: room, board, loop, coach, panels.
 import { WHO } from './speak.js';
 import * as Backup from './backup.js';
+import * as Guide from './guide.js';
 import { notesView } from './notes.js';
 import * as A from './audio.js';
 import * as M from './midi.js';
@@ -141,8 +142,13 @@ function partSheet() {
 // ---------- the coach's side ----------
 const IDEAS = { first: ['Show me my board', 'Make a beat with me', 'What can I do here?'], beat: ['Give me a bass that fits', 'Make it darker', 'Teach me chords'], any: ['What did I just play?', 'Give me a beat', 'Teach me something'] };
 const chips = l => $('chips').replaceChildren(...(l || []).slice(0, 3).map(t => el('button', { className: 'chip', on: () => typeof t === 'string' ? K.ask(t) : t.fn() }, (x => x[0].toUpperCase() + x.slice(1))(t.t || t))));
-on('say', d => { const t = $('text'); t.textContent = d.text; t.classList.remove('wait'); $('words').scrollTop = 0; $('reads').hidden = !d.text; if (!Ls.L.now) chips(d.chips); fitText(); });
-function fitText() { const t = $('text'), w = $('words'); t.style.fontSize = ''; let s = parseFloat(getComputedStyle(t).fontSize); while (t.offsetHeight > w.clientHeight && s > (innerWidth < 760 ? 15 : 17)) { s -= 1; t.style.fontSize = s + 'px'; } }
+on('say', d => { const t = $('text'); t.textContent = d.text; t.classList.remove('wait'); $('words').scrollTop = 0; $('reads').hidden = !d.text; if (!d.guide && Guide.running()) Guide.stop(true); if (!d.guide) list(null); if (!Ls.L.now && !d.guide) chips(d.chips); fitText(); });
+function list(kids, cls = '') { const l = $('list'); l.className = cls; l.replaceChildren(...(kids || [])); l.hidden = !kids?.length; }
+on('did', d => { if (!d) return list(null); list([el('li', { className: 'h' }, 'What I did'), ...d.map(x => el('li', {}, el('b', {}, x.t), x.w ? el('span', {}, x.w) : ''))], 'did'); fitText(); });      // written out, in numbers and in plain words
+on('guide', d => { if (!d) { list(null); return chips(IDEAS[S.song.parts.length ? 'any' : 'first']); }
+  list(d.list.map((s, i) => el('li', { className: i < d.i ? 'ok' : i === d.i ? 'now' : '' }, s.t)), 'steps-l'); if (d.done) { K.say(d.end || 'That is it.', { guide: true }); chips(IDEAS[S.song.parts.length ? 'any' : 'first']); } else chips([...(d.next ? [{ t: 'Next', fn: () => Guide.next() }] : []), { t: 'Stop showing', fn: () => { Guide.stop(); K.say('All right. Ask me again any time.'); } }]); $('list').querySelector('.now')?.scrollIntoView({ block: 'nearest' }); });
+on('leave', () => { Guide.stop(true); list(null); });
+function fitText() { const t = $('text'), w = $('words'); t.style.fontSize = ''; let s = parseFloat(getComputedStyle(t).fontSize); while (w.scrollHeight > w.clientHeight + 2 && s > (innerWidth < 760 ? 15 : 17)) { s -= 1; t.style.fontSize = s + 'px'; } }
 on('asked', q => { const t = $('text'); t.textContent = q === '…' ? 'Listening…' : q; t.classList.add('wait'); chips([]); }); on('answered', () => $('text').classList.remove('wait')); on('ideas', chips);
 on('ask', d => { K.say(d.text); chips([{ t: 'Yes', fn: () => { d.yes(); K.say('Done.'); } }, { t: 'No', fn: () => { K.say('Then it stays.'); } }]); });
 on('step', d => { const w = $('ways'); w.hidden = !d; chips([]); if (!d) { chips(IDEAS[S.song.parts.length ? 'any' : 'first']); return; } const s = d.s; $('w-show').hidden = !(s.show || s.knob || s.rec || s.guide || s.do); $('w-do').hidden = !(s.do || s.show); const t = $('w-try'); t.textContent = s.end ? 'Next session' : s.rec ? 'Record' : s.skip || (s.next ? 'Next' : s.pick ? 'I have one' : 'My turn'); t.classList.toggle('red', !!s.rec); $('dots').replaceChildren(el('button', { 'aria-label': 'Back', html: icon('back'), on: () => Ls.go(-1) }), ...Array.from({ length: d.n }, (_, i) => el('u', { className: i <= d.i ? 'd' : '' })), el('button', { 'aria-label': 'Next', html: icon('next'), on: () => Ls.go(1) }), el('button', { 'aria-label': 'Leave the session', html: icon('x'), on: () => { Ls.quit(); K.say('Play what you like. I am here.'); } })); requestAnimationFrame(fitText); });

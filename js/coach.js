@@ -6,6 +6,7 @@ import * as Own from './own.js';
 import { on, emit, once } from './bus.js';
 import { get, put } from './store.js';
 import * as V from './speak.js';
+import * as Guide from './guide.js';
 
 const S = G.S;
 export const C = { voice: false, said: [], who: 'michael', busy: false, server: null, key: null, hist: [], text: '', trying: null, age: 'child' };
@@ -40,7 +41,8 @@ const kitIdx = (kit, name) => { const k = A.kitById(kit), n = String(name || '')
 const partOf = name => { const n = String(name || '').toLowerCase(); if (!n) return null; const P = S.song.parts; return P.find(p => G.soundName(p).toLowerCase() === n) || P.find(p => (p.name || '').toLowerCase() === n) || P.find(p => (G.soundName(p) + ' ' + G.spotOf(p) + ' ' + (p.inst || p.kit)).toLowerCase().includes(n)) || (/drum|beat/.test(n) ? P.find(p => p.kind === 'pads') : null) || (/piano|key/.test(n) ? P.find(p => G.spotOf(p) === 'piano') : null); };
 const steps = { Kick: 1, Snare: 2 };
 export async function act(list, o = {}) {
-  let n = 0; for (const a of (list || []).slice(0, 14)) try { if (await one(a, o) !== false) n++; } catch (e) { console.warn('act', a?.a, e); } return n;
+  let n = 0; const done = []; for (const a of (list || []).slice(0, 14)) try { const b = Guide.before(a, partOf); if (await one(a, o) !== false) { n++; const d = Guide.did(a, b); if (d) done.push({ ...d, a: a.a }); } } catch (e) { console.warn('act', a?.a, e); }
+  if (done.length && !S.lesson && !o.quiet) { const beat = done.some(d => d.a === 'beat'), part = done.some(d => d.a === 'part'); done.splice(0, 99, ...done.filter(d => !(d.a === 'kit' && beat) && !(d.a === 'instrument' && part)).sort((x, y) => /beat|part/.test(y.a) - /beat|part/.test(x.a))); C.said.push(...done.map(d => `${d.t}. ${d.w}`.trim())); emit('did', done); Guide.showDid(done); } return n;
 }
 async function one(a, o) {
   const point = (...p) => emit('point', { at: p, ms: 2600 }), p = G.current();
@@ -58,7 +60,7 @@ async function one(a, o) {
     case 'bars': G.setBars(+a.n); return; case 'light': { const q = partOf(a.part); if (!q) return false; G.light(q, a.on !== false); return; } case 'remove': { const q = partOf(a.part); if (!q) return false; emit('ask', { text: `Take the ${G.soundName(q)} out?`, yes: () => G.remove(q) }); return; }
     case 'tighten': if (p) G.tighten(p, +a.to); return; case 'point': emit('point', { at: (a.at || []).map(place).filter(Boolean), ms: 5200, names: true }); return;
     case 'show': await show(a.chord ? a.chord.map(n => [n, 0, 1.6]) : a.notes); return; case 'try': attempt(a.notes, { together: !!a.together }); return;
-    case 'lesson': emit('lesson', a.id); return; case 'import': emit('import', a.from || 'video'); return; default: return false;
+    case 'guide': return Guide.start(a.id) ? undefined : false; case 'lesson': emit('lesson', a.id); return; case 'import': emit('import', a.from || 'video'); return; default: return false;
   }
 }
 export const place = s => { s = String(s); const m = /^key:(.+)$/.exec(s); if (!m) return /^(pad|knob):\d+$|^(octave_up|octave_down|joystick|arp|tap|full_level|note_repeat|prog_select|bank|cc|prog_change|screen)$/.test(s) ? s : null; const n = noteOf(m[1]); if (n == null) return null; return 'note:' + n; };
@@ -85,7 +87,9 @@ export async function setup() {                            // the private link c
   const h = new URLSearchParams(location.hash.slice(1)), k = h.get('k') || await get('misc', 'key'); if (!k) return; try { const m = await import('./coach_door.js'), a = await m.open(k); if (a) { C.server = a; C.key = k; await put('misc', 'key', k); } } catch { /* works without */ }
 }
 export async function ask(q) {
-  q = String(q || '').trim().slice(0, 400); if (!q || C.busy) return; hush(); C.busy = true; emit('asked', q); const st = state(); let r = null;
+  q = String(q || '').trim().slice(0, 400); if (!q || C.busy) return; hush(); Guide.stop(true); emit('did', null);
+  const how = Guide.find(q); if (how) { emit('asked', q); const t = Guide.start(how); emit('answered'); if (t) { say(t, { guide: true }); C.hist.push({ q, say: t, did: [], back: [] }); if (C.hist.length > 8) C.hist.shift(); return { say: t, do: [] }; } }
+  C.busy = true; emit('asked', q); const st = state(); let r = null;
   try {
     r = local?.(q, st, { history: C.hist }) || null;
     if (!r && C.server) { const c = new AbortController(), t = setTimeout(() => c.abort(), 14000); try { const w = await fetch(C.server + '/ask', { method: 'POST', headers: { 'content-type': 'application/json', 'x-key': C.key }, body: JSON.stringify({ q, state: st, history: C.hist.slice(-4) }), signal: c.signal }); r = await w.json(); } catch { r = null; } clearTimeout(t); }

@@ -306,6 +306,7 @@ function check(a, st) {
     case 'point': { const at = [...new Set((Array.isArray(a.at) ? a.at : [a.at]).map(placeOf).filter(Boolean))].slice(0, 8); return at.length ? { a: 'point', at } : null; }
     case 'show': { if (Array.isArray(a.chord)) { const c = a.chord.map(noteIn).filter(Boolean).slice(0, 8); return c.length ? { a: 'show', chord: c } : null; } const l = (Array.isArray(a.notes) ? a.notes : []).slice(0, 64).map((x, i) => { const [n, t, d] = Array.isArray(x) ? x : [x, i, 1], k = padOk(n) || noteIn(n); return k && [k, clamp(num(t) ?? i, 0, 64), clamp(num(d) ?? 0.9, 0.05, 16)]; }).filter(Boolean); return l.length ? { a: 'show', notes: l } : null; }
     case 'try': { const l = (Array.isArray(a.notes) ? a.notes : []).slice(0, 16).map(n => padOk(n) || noteIn(n)).filter(Boolean); return l.length ? { a: 'try', notes: l, together: a.together === true && l.length > 1 } : null; }
+    case 'guide': { const id = String(a.id || '').toLowerCase().trim(); return GUIDES.includes(id) || /^knob:(volume|tone|space|echo|drive|wobble|bass|treble|attack|release|squash|side|swing)$/.test(id) ? { a: 'guide', id } : null; }
     case 'lesson': { const id = String(a.id || '').toLowerCase(); return LESSONS.includes(id) ? { a: 'lesson', id } : null; }
     case 'import': return { a: 'import', from: ['video', 'sound', 'microphone'].includes(a.from) ? a.from : /mic|voice|sing/.test(a.from || '') ? 'microphone' : 'video' };
     default: return null;
@@ -362,7 +363,7 @@ function run(list, state, { quiet = false } = {}) {     // quiet: leaves out wha
     mute: r => { const c = push({ a: 'light', part: r, on: false }); if (c) rev('unmute ' + c.part); return c && c.part; }, unmute: r => { const c = push({ a: 'light', part: r, on: true }); if (c) rev('mute ' + c.part); return c && c.part; }, delete: r => { const c = push({ a: 'remove', part: r }); if (c) rev('undo'); return c && c.part; },
     tighten: r => { const m = /(\d+)?\s*(.*)/.exec(r), c = push({ a: 'tighten', to: num(m[1]) ?? 80, part: m[2] }); if (c) rev(('tighten 0 ' + (c.part || '')).trim()); return c && c.to + (c.part ? ' ' + c.part : ''); },
     point: r => { const l = r.split(/[\s,]+(?![\s,])/).map(placeOf).filter(Boolean); at.push(...l); return l.length ? l.join(' ') : undefined; },
-    show: r => teach(r, 'show'), try: r => teach(r, 'try'), lesson: r => { const c = push({ a: 'lesson', id: LESSONS.find(x => r.toLowerCase().includes(x.replace(/s$/, ''))) }); return c && c.id; }, import: r => { const c = push({ a: 'import', from: r }); return c && c.from; },
+    show: r => teach(r, 'show'), try: r => teach(r, 'try'), guide: r => { const w = r.toLowerCase().trim(), c = push({ a: 'guide', id: GUIDES.includes(w.split(/\s+/)[0]) ? w.split(/\s+/)[0] : 'knob:' + w.replace(/^knob[: ]*/, '') }); return c && c.id; }, lesson: r => { const c = push({ a: 'lesson', id: LESSONS.find(x => r.toLowerCase().includes(x.replace(/s$/, ''))) }); return c && c.id; }, import: r => { const c = push({ a: 'import', from: r }); return c && c.from; },
   };
   function done(id, ch, w) { rev('undo'); st.chords = ch; if (!st.parts.some(p => p.instrument === id)) st.parts.push({ name: st.instruments.find(x => x[0] === id)?.[1] || id, kind: 'keys', instrument: id, on: true, bars: w.bars }); }
   function teach(r, way) {
@@ -383,10 +384,11 @@ function run(list, state, { quiet = false } = {}) {     // quiet: leaves out wha
 }
 const guess = st => { const t = st.tempo, near = ['boombap', 'pop', 'house', 'trap', 'ballad', 'dnb'].map(s => [s, Math.abs(STYLES[s].bpm[1] - t)]).sort((a, b) => a[1] - b[1]); return near[0][0]; };
 const plain = x => { if (!x || typeof x !== 'object') return ''; const v = x.make || x.a || x.cmd || x.action || x.command || ''; return [v, ...Object.entries(x).filter(([k, y]) => !['make', 'a', 'cmd', 'action', 'command'].includes(k) && (typeof y === 'string' || typeof y === 'number' || typeof y === 'boolean')).map(([, y]) => y === true ? 'on' : y === false ? 'off' : y)].join(' '); };
-const PHASE = { undo: 0, keep: 0, key: 1, safe: 1, chords: 1, tempo: 1, click: 1, kit: 1, instrument: 1, knob: 1, pad: 1, set: 1, tighten: 1, light: 1, remove: 1, stop: 1, beat: 2, part: 2, play: 3, record: 3, point: 4, show: 5, try: 6, lesson: 7, import: 7 };
+const GUIDES = 'record keep undo tempo click key loop safe chords kit instrument padsound mute delete notes timing scene send newsong video mic import backup octave voice lesson'.split(' ');
+const PHASE = { undo: 0, keep: 0, key: 1, safe: 1, chords: 1, tempo: 1, click: 1, kit: 1, instrument: 1, knob: 1, pad: 1, set: 1, tighten: 1, light: 1, remove: 1, stop: 1, beat: 2, part: 2, play: 3, record: 3, point: 4, show: 5, try: 6, lesson: 7, import: 7, guide: 8 };
 function arrange(out, at) {                                // setting up first, then the music, then the light on the board, then showing, then his turn
-  const last = {}; out.forEach((a, i) => { const k = a.a === 'set' ? 'set' + a.what : a.a === 'knob' ? 'knob' + a.knob : a.a === 'pad' ? 'pad' + a.pad : /tempo|key|kit|^instrument|click|safe|^chords|play|stop|record|tighten|lesson|import/.test(a.a) ? a.a : 'x' + i; last[k] = i; });
-  const keep = new Set(Object.values(last)); let l = out.filter((a, i) => keep.has(i)); const p = [...new Set(at)].filter(x => placeOf(x)); if (p.length && !l.some(a => a.a === 'point' || a.a === 'show' || a.a === 'try' || a.a === 'lesson')) l.push({ a: 'point', at: p.slice(0, 4) });
+  const last = {}; out.forEach((a, i) => { const k = a.a === 'set' ? 'set' + a.what : a.a === 'knob' ? 'knob' + a.knob : a.a === 'pad' ? 'pad' + a.pad : /tempo|key|kit|^instrument|click|safe|^chords|play|stop|record|tighten|lesson|import|guide/.test(a.a) ? a.a : 'x' + i; last[k] = i; });
+  const keep = new Set(Object.values(last)); let l = out.filter((a, i) => keep.has(i)); const p = [...new Set(at)].filter(x => placeOf(x)); if (p.length && !l.some(a => a.a === 'point' || a.a === 'show' || a.a === 'try' || a.a === 'lesson' || a.a === 'guide')) l.push({ a: 'point', at: p.slice(0, 4) });
   return l.map((a, i) => [a, i]).sort((x, y) => PHASE[x[0].a] - PHASE[y[0].a] || x[1] - y[1]).map(x => x[0]).slice(0, 12);
 }
 // The coach without internet: simple word rules for the most common wishes.
