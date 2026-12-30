@@ -156,3 +156,8 @@ html,body,button,#stage,#bar,.tag{touch-action:none}#sheet-b{touch-action:pan-y}
 @media (max-width:760px) and (orientation:portrait){#list.steps-l li:not(.now){display:none}#list{margin-top:6px}}
 @media (prefers-reduced-motion:reduce){#halo.on{animation:none}}
 #words:has(#list:not([hidden])){-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}#words:has(#list:not([hidden])) #list{padding-bottom:16px}
+body.typing #ask{position:fixed;left:12px;right:12px;height:52px;margin:0;z-index:45;background:#1b1a1c;box-shadow:inset 0 0 0 1px #4a443c,0 0 0 100vmax rgba(5,5,6,.55)}
+body.typing #ask #q{font-size:17px}
+/* phone: the room gives way, so that nothing lies behind the board */
+@media (max-width:760px) and (orientation:portrait){#stage{height:clamp(138px,calc(100dvh - 53.3vw - 366px),52vw)}#desk{grid-template-rows:minmax(0,1fr) auto auto}#coach{min-height:0;overflow:hidden}#words{min-height:40px}#ask{flex:none}}
+@media (max-width:760px) and (max-height:690px) and (orientation:portrait){#chips{display:none}#stage{height:138px}}

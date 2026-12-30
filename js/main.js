@@ -231,7 +231,11 @@ function useOwn(id) { Own.ready(id); const p = G.choose('keys', 'own:' + id); em
 // ---------- MIDI board ----------
 addEventListener('blur', () => G.hushAll()); document.addEventListener('visibilitychange', () => { if (document.hidden) G.hushAll(); });
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
-if (window.visualViewport) { const fit = () => { const v = visualViewport, up = innerHeight - v.height > 120; const by = up ? innerHeight - v.height - v.offsetTop : 0; $('app').style.transform = by ? `translateY(${-by}px)` : ''; $('sheet').style.bottom = by ? by + 'px' : ''; }; visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }   // the letters on the screen must not cover what he types
+{ // the letters of a phone or iPad: the box he types in sits right above them, everything else stays where it is
+  const vv = () => window.__vv || window.visualViewport, app = $('app'), ask = $('ask'); let run = 0;
+  const fit = () => { const v = vv(), a = document.activeElement, typing = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type !== 'file', up = !!v && typing && app.clientHeight - v.height > 100, bottom = v ? v.offsetTop + v.height : 0, mine = up && ask.contains(a);
+    document.body.classList.toggle('typing', mine); ask.style.top = mine ? bottom - ask.offsetHeight - 8 + 'px' : ''; $('sheet').style.bottom = up && !mine ? Math.max(0, app.clientHeight - bottom) + 'px' : ''; $('sheet').style.maxHeight = up && !mine ? v.height - 12 + 'px' : ''; if (typing) run = requestAnimationFrame(fit); };
+  addEventListener('focusin', () => { cancelAnimationFrame(run); fit(); }); addEventListener('focusout', () => setTimeout(() => { cancelAnimationFrame(run); fit(); scrollTo(0, 0); }, 60)); }
 addEventListener('notsaved', () => { toast('This is not saved. There may be no space left on this device.'); K.say('I could not save that. There may be no space left on this device. Leave this page open while you make some room.'); });
 let greeted = ''; async function midi(m) {
   $('r-keys').hidden = m.state === 'ready'; if (m.state === 'empty' || m.gone) G.hushAll(); if (m.state === 'empty') greeted = ''; if (m.state === 'refused' && !V.noMidi) { V.noMidi = true; setTimeout(() => { if (!Ls.L.now) K.say('Your keyboard is not allowed in here yet. Allow it in the settings of this page. The screen plays without it.', { chips: IDEAS.first }); }, 5200); return; }
