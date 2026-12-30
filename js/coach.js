@@ -8,22 +8,23 @@ import { get, put } from './store.js';
 import * as V from './speak.js';
 
 const S = G.S;
-export const C = { voice: true, who: 'michael', busy: false, server: null, key: null, hist: [], text: '', trying: null, age: 'child' };
-let voice = null, talk = 0;
+export const C = { voice: false, said: [], who: 'michael', busy: false, server: null, key: null, hist: [], text: '', trying: null, age: 'child' };
+let talk = 0;
 
 // ---------- speaking ----------
-const pickVoice = () => { const l = (window.speechSynthesis?.getVoices?.() || []).filter(v => /^en[-_]US/i.test(v.lang)); const s = v => (/premium/i.test(v.name + v.voiceURI) ? 6 : 0) + (/enhanced|natural/i.test(v.name + v.voiceURI) ? 5 : 0) + (/ava|evan|zoe|nathan|joelle|samantha|aria|guy/i.test(v.name) ? 2 : 0) - (/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley/i.test(v.name) ? 20 : 0); return l.sort((a, b) => s(b) - s(a))[0] || null; };
 export function say(text, o = {}) {                        // shows it, and speaks it when the voice is on
-  C.text = text; emit('say', { text, ...o }); const syn = window.speechSynthesis; if (!C.voice || o.quiet || !text) return Promise.resolve();
-  const me = ++talk; V.stop(); syn?.cancel(); if (V.has(text)) return V.speak(text, C.who, () => A.live?.say(true)).then(() => { if (me === talk) { A.live?.say(false); emit('spoken'); } }, () => { if (me === talk) return device(text, me); });
+  C.text = text; if (text && C.said.at(-1) !== text) { C.said.push(text); if (C.said.length > 60) C.said.shift(); } emit('say', { text, ...o }); if (!C.voice || o.quiet || !text) return S.lesson && text && !o.quiet ? new Promise(r => setTimeout(r, Math.min(4000, 400 + text.length * 35))) : Promise.resolve();   // quiet lesson: time to read
+  return aloud(text);
+}
+export function aloud(text) {                              // only when the voice is on, or when he taps a sentence to hear it
+  const me = ++talk; V.stop(); if (V.has(text)) return V.speak(text, C.who, () => A.live?.say(true)).then(() => { if (me === talk) { A.live?.say(false); emit('spoken'); } }, () => { if (me === talk) return device(text, me); });
   return device(text, me);
 }
-function device(text, me) {                                // a sentence nobody recorded: the voice of the iPad
-  const syn = window.speechSynthesis; if (!syn) return Promise.resolve(); syn.resume(); voice ||= pickVoice(); const u = new SpeechSynthesisUtterance(text.replace(/\b([A-G])#/g, '$1 sharp').replace(/\b([A-G])m\b/g, '$1 minor')); if (voice) u.voice = voice; u.lang = 'en-US'; u.rate = 1; u.pitch = 1;
-  return new Promise(ok => { const end = () => { clearTimeout(t); if (me === talk) { A.live?.say(false); emit('spoken'); } ok(); }, t = setTimeout(end, 1500 + text.length * 95); u.onstart = () => A.live?.say(true); u.onend = u.onerror = end; syn.speak(u); });
+async function device(text, me) {                          // a sentence nobody recorded: the helper speaks it; the iPad's own voice stays out of it
+  if (!C.server) return; try { const b = await V.fetched(C.server, C.key, C.who, text); if (me === talk) await V.play([b], () => A.live?.say(true)); } catch { /* the words are on the screen */ }
+  if (me === talk) { A.live?.say(false); emit('spoken'); }
 }
-export const hush = () => { talk++; V.stop(); window.speechSynthesis?.cancel(); A.live?.say(false); };
-if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { voice = pickVoice(); };
+export const hush = () => { talk++; V.stop(); A.live?.say(false); };
 
 // ---------- what the coach knows about this moment ----------
 export function state() {

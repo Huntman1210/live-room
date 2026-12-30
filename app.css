@@ -136,3 +136,10 @@ html,body,button,#stage,#bar,.tag{touch-action:none}#sheet-b{touch-action:pan-y}
 @media (min-width:600px) and (max-width:760px) and (orientation:portrait){#b-songs{display:flex}}
 
 .pick{position:relative;overflow:hidden;display:inline-flex;align-items:center}.pick input{position:absolute;inset:0;opacity:0;font-size:60px;cursor:pointer}
+
+#words{overflow-y:auto;scrollbar-width:none;touch-action:pan-y;justify-content:flex-start}#text{margin-top:auto;touch-action:pan-y}
+#reads{display:flex;gap:18px;margin-top:6px}#reads[hidden],#reads button[hidden]{display:none}#reads #r-keys{color:var(--lamp)}.steps{margin:4px 0 14px;padding-left:22px;font-size:17px;line-height:1.4}.steps li{margin:9px 0}.steps a{color:var(--lamp)}#reads button{min-height:34px;color:var(--dim);font-weight:600;font-size:15px}
+.said button{display:flex;gap:14px;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:13px 0;font-size:18px;line-height:1.35;font-weight:500;border-top:1px solid var(--line)}.said i svg{width:20px;height:20px;color:var(--dim)}
+@media (max-height:800px) and (min-width:761px){#chips button:nth-child(n+3){display:none}}
+@media (max-width:760px) and (orientation:portrait){#stage{height:min(52vw,24vh)}#chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;margin-right:calc(-1*var(--edge))}#chips button{flex:none;min-height:40px;touch-action:pan-x;white-space:nowrap}#reads{margin-top:2px}#words{min-height:46px}#ask{margin-top:8px;height:48px;flex:none}}
+@media (max-width:760px) and (max-height:790px) and (orientation:portrait){#ways:not([hidden])~#ask{display:none}}
